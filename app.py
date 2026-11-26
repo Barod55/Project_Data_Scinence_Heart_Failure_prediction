@@ -17,13 +17,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
-from features import FEATURE_COLUMNS, validate_features
+from src.features import FEATURE_COLUMNS, validate_features
 
-logger = logging.getLogger("heart-api")
+logger = logging.getLogger("templates/heart-api")
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "model.joblib"
-UI_PATH = BASE_DIR / "HART.html"
+UI_PATH = BASE_DIR / "templates" / "HART.html"
 
 RESULT_LABELS = {1: "Higher risk predicted", 0: "Lower risk predicted"}
 

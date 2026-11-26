@@ -2,6 +2,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 from catboost import CatBoostClassifier
 from sklearn.ensemble import StackingClassifier
 from sklearn.impute import SimpleImputer
@@ -10,43 +11,35 @@ from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-BASE_DIR = Path(__file__).resolve().parent
+from src.features import (
+    CATEGORY_CODES,
+    FEATURE_COLUMNS,
+    TARGET_COLUMN,
+    ZERO_MEANS_MISSING,
+)
+
+BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "data" / "heart.csv"
 MODEL_PATH = BASE_DIR / "models" / "model.joblib"
-
-FEATURE_COLUMNS = [
-    "Age",
-    "Sex",
-    "ChestPainType",
-    "RestingBP",
-    "Cholesterol",
-    "FastingBS",
-    "RestingECG",
-    "MaxHR",
-    "ExerciseAngina",
-    "Oldpeak",
-    "ST_Slope",
-]
 
 
 def main() -> None:
     df = pd.read_csv(DATA_PATH)
 
-    # نفس ترميز الـ Notebook (مطابق لـ HART.html)
-    cat_cols = ["Sex", "ChestPainType", "RestingECG", "ExerciseAngina", "ST_Slope"]
-    for col in cat_cols:
-        le = LabelEncoder()
-        df[col] = le.fit_transform(df[col])
+    # استخدام نفس خرائط التشفير الموجودة في features.py لضمان التطابق مع الواجهة
+    for col, mapping in CATEGORY_CODES.items():
+        df[col] = df[col].map(mapping)
+        if df[col].isna().any():
+            raise ValueError(f"Unexpected category value found in column '{col}'")
 
-    # تحويل الأصفار غير المنطقية في الضغط والكوليسترول إلى NaN لمعالجتها بالوسيط داخل الـ Pipeline
-    for col in ["RestingBP", "Cholesterol"]:
+    for col in ZERO_MEANS_MISSING:
         df[col] = df[col].replace(0, np.nan)
 
     X = df[FEATURE_COLUMNS]
-    y = df["HeartDisease"]
+    y = df[TARGET_COLUMN]
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42, stratify=y
@@ -84,8 +77,13 @@ def main() -> None:
     print(f"Stacking Accuracy: {accuracy_score(y_test, y_pred) * 100:.2f}%")
     print(f"Stacking ROC-AUC:  {roc_auc_score(y_test, y_prob) * 100:.2f}%")
 
+    artifact = {
+        "model": pipeline,
+        "feature_columns": FEATURE_COLUMNS,
+        "sklearn_version": sklearn.__version__,
+    }
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(pipeline, MODEL_PATH)
+    joblib.dump(artifact, MODEL_PATH)
     print(f"Saved model to {MODEL_PATH}")
 
 

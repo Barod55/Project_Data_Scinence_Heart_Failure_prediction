@@ -38,7 +38,6 @@ NUMERIC_LIMITS = {
     "Oldpeak": (-5, 10),
 }
 
-
 def validate_features(values):
     """Return a list of readable problems (an empty list means the input is valid)."""
     if len(values) != len(FEATURE_COLUMNS):
